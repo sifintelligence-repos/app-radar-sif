@@ -8,7 +8,9 @@ export function Report({ account }: { account: Account }) {
   const pressure = pressureIndex(account);
   const presence = presenceScore(account);
   const tier = TIERS[account.tier];
-  const premium = useRadar((s) => s.premium);
+  const premiumOn = useRadar((s) => s.premium);
+  const staff = useRadar((s) => s.staff);
+  const premium = premiumOn || staff;
   const openPremium = useRadar((s) => s.openPremium);
   const included = account.signals
     .filter((signal) => signal.status === "informe")

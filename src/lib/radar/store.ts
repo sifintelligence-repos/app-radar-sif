@@ -29,6 +29,11 @@ interface RadarState {
   showInternal: boolean;
   premium: boolean;
   pro: boolean;
+  staff: boolean;
+  access: Record<string, "owner" | "client">;
+  codes: Record<string, string>;
+  pendingPlan: Record<string, "premium" | "pro">;
+  pay: { alias: string; mpPremium: string; mpPro: string };
   premiumOpen: boolean;
   setView: (view: View) => void;
   setActive: (id: string) => void;
@@ -70,9 +75,17 @@ function blockPaid(
   get: () => RadarState,
   set: (partial: Partial<RadarState>) => void,
 ): boolean {
-  if (get().premium) return false;
+  const id = get().activeId;
+  if (get().access[id] === "owner" || get().premium) return false;
   set({ premiumOpen: true });
   return true;
+}
+
+function planFlags(plan: Account["plan"]) {
+  return {
+    premium: plan === "premium" || plan === "pro",
+    pro: plan === "pro",
+  };
 }
 
 export const useRadar = create<RadarState>()(
@@ -84,18 +97,47 @@ export const useRadar = create<RadarState>()(
       showInternal: true,
       premium: false,
       pro: false,
+      staff: false,
+      access: {},
+      codes: {},
+      pendingPlan: {},
+      pay: { alias: "", mpPremium: "", mpPro: "" },
       premiumOpen: false,
       setView: (view) => set({ view }),
-      setActive: (id) => set({ activeId: id, view: "sala" }),
+      setActive: (id) => {
+        const account = get().accounts.find((item) => item.id === id);
+        set({
+          activeId: id,
+          view: "sala",
+          staff: get().access[id] === "owner",
+          ...planFlags(account?.plan),
+        });
+      },
       setShowInternal: (value) => set({ showInternal: value }),
       openPremium: () => set({ premiumOpen: true }),
       closePremium: () => set({ premiumOpen: false }),
-      setPremium: (value) => set({ premium: value, pro: value ? get().pro : false, premiumOpen: false }),
-      setPro: (value) => set({ pro: value, premium: value ? true : get().premium, premiumOpen: false }),
+      setPremium: (value) => {
+        const id = get().activeId;
+        const plan = value ? (get().pro ? "pro" : "premium") : "free";
+        set({
+          ...planFlags(plan),
+          premiumOpen: false,
+          accounts: mapAccount(get().accounts, id, (account) => ({ ...account, plan })),
+        });
+      },
+      setPro: (value) => {
+        const id = get().activeId;
+        const plan = value ? "pro" : get().premium ? "premium" : "free";
+        set({
+          ...planFlags(plan),
+          premiumOpen: false,
+          accounts: mapAccount(get().accounts, id, (account) => ({ ...account, plan })),
+        });
+      },
       sendToDesk: (id, text) => {
         const clean = text.trim();
         if (clean.length < 3) return;
-        if (!get().pro) {
+        if (!get().pro && get().access[id] !== "owner") {
           set({ premiumOpen: true });
           return;
         }
@@ -116,7 +158,7 @@ export const useRadar = create<RadarState>()(
       replyAsDesk: (id, text) => {
         const clean = text.trim();
         if (clean.length < 3) return;
-        if (!get().pro) {
+        if (!get().pro && get().access[id] !== "owner") {
           set({ premiumOpen: true });
           return;
         }
@@ -240,9 +282,12 @@ export const useRadar = create<RadarState>()(
         if (blockPaid(get, set)) return;
         const account = buildAccount(input);
         set((state) => ({
-          accounts: [account, ...state.accounts],
+          accounts: [{ ...account, plan: "free" as const }, ...state.accounts],
           activeId: account.id,
           view: "sala",
+          staff: true,
+          access: { ...state.access, [account.id]: "owner" as const },
+          ...planFlags("free"),
         }));
       },
       removeAccount: (id) =>
@@ -270,6 +315,7 @@ export const useRadar = create<RadarState>()(
         showInternal: state.showInternal,
         premium: state.premium,
         pro: state.pro,
+        staff: state.staff,
       }),
     },
   ),

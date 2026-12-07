@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Crosshair, FileText, Gauge, Gem, LayoutDashboard, MessagesSquare, Radio } from "lucide-react";
+import { GROK_PROVIDERS, authEnabled, signIn } from "@/lib/auth/client";
+import { UserButton } from "@/lib/auth/gates";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { Entrance } from "@/components/radar/entrance";
 import { Mesa } from "@/components/radar/mesa";
 import { NewAccount } from "@/components/radar/new-account";
@@ -8,10 +11,12 @@ import { Presence } from "@/components/radar/presence";
 import { Radar } from "@/components/radar/radar";
 import { Report } from "@/components/radar/report";
 import { Retainer } from "@/components/radar/retainer";
+import { RoomSync } from "@/components/radar/room-sync";
 import { Sala } from "@/components/radar/sala";
 import { Signals } from "@/components/radar/signals";
 import { cn } from "@/lib/cn";
 import { PREMIUM_PRICE, TIERS, ars } from "@/lib/radar/copy";
+import { joinRoom } from "@/lib/radar/sync-api";
 import { useRadar } from "@/lib/radar/store";
 import type { View } from "@/lib/radar/types";
 
@@ -37,7 +42,11 @@ export function RadarApp() {
   const setActive = useRadar((s) => s.setActive);
   const restoreExamples = useRadar((s) => s.restoreExamples);
   const removeAccount = useRadar((s) => s.removeAccount);
+  const [code, setCode] = useState("");
+  const [joinNote, setJoinNote] = useState("");
+  const { user, isPending } = useCurrentUserState();
   const premium = useRadar((s) => s.premium);
+  const staff = useRadar((s) => s.staff);
   const pro = useRadar((s) => s.pro);
   const openPremium = useRadar((s) => s.openPremium);
 
@@ -57,13 +66,42 @@ export function RadarApp() {
 
   const account = accounts.find((item) => item.id === activeId) ?? accounts[0];
 
-  if (!ready || intro) {
+  if (!ready || intro || isPending) {
     return <Entrance name={ready ? account?.name : undefined} />;
+  }
+
+  if (!user) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-bg px-6 text-fg">
+        <div className="w-full max-w-sm">
+          <p className="text-xs font-medium tracking-widest text-sky uppercase">SIF Radar</p>
+          <h1 className="mt-3 font-serif text-5xl">Entrá a la sala</h1>
+          <p className="mt-3 text-sm text-muted">La mesa y el cliente quedan en la misma cuenta. Los mensajes y el plan se guardan de los dos lados.</p>
+          <div className="mt-6 flex flex-col gap-2">
+            {authEnabled ? (
+              GROK_PROVIDERS.map((provider) => (
+                <button
+                  key={provider.providerId}
+                  type="button"
+                  className="min-h-11 border border-line px-4 text-sm text-fg"
+                  onClick={() => signIn(provider.providerId, { callbackURL: "/" })}
+                >
+                  Continuar con {provider.label}
+                </button>
+              ))
+            ) : (
+              <p className="text-sm text-muted">El ingreso está apagado.</p>
+            )}
+          </div>
+        </div>
+      </main>
+    );
   }
 
   if (!account) {
     return (
       <main className="min-h-screen bg-bg px-4 py-8 text-fg">
+        <RoomSync />
         <NewAccount onClose={() => restoreExamples()} />
       </main>
     );
@@ -73,6 +111,7 @@ export function RadarApp() {
 
   return (
     <div className="min-h-screen bg-bg text-fg">
+      <RoomSync />
       <header className="no-print sticky top-0 z-20 border-b border-line bg-bg">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3">
           <div className="flex items-center justify-between gap-3">
@@ -81,8 +120,36 @@ export function RadarApp() {
               <p key={account.id} className="name-swap font-serif text-xl leading-tight">
                 {account.name}
               </p>
+              {joinNote ? <p className="text-xs text-muted">{joinNote}</p> : null}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <UserButton />
+              <form
+                className="flex items-center gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void joinRoom({ data: { code } })
+                    .then((result) => {
+                      setActive(result.id);
+                      setJoinNote("Entraste. Si no aparece, esperá un momento.");
+                      setCode("");
+                    })
+                    .catch((error: unknown) => {
+                      setJoinNote(error instanceof Error ? error.message : "Ese código no abre una sala.");
+                    });
+                }}
+              >
+                <input
+                  className="min-h-11 w-28 border border-line bg-bg px-3 text-sm"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.toUpperCase())}
+                  placeholder="Código"
+                  aria-label="Código de la sala"
+                />
+                <button type="submit" className="min-h-11 border border-line px-3 text-sm text-fg">
+                  Unirme
+                </button>
+              </form>
               <button
                 type="button"
                 className="min-h-11 border border-brass px-3 text-sm text-brass"
@@ -94,7 +161,7 @@ export function RadarApp() {
                 type="button"
                 className="min-h-11 border border-line px-3 text-sm text-fg"
                 onClick={() => {
-                  if (!premium) {
+                  if (!premium && !staff) {
                     openPremium();
                     return;
                   }

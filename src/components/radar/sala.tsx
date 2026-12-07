@@ -9,7 +9,9 @@ export function Sala({ account }: { account: Account }) {
   const updateAccount = useRadar((s) => s.updateAccount);
   const setView = useRadar((s) => s.setView);
   const cycleAction = useRadar((s) => s.cycleAction);
-  const premium = useRadar((s) => s.premium);
+  const premiumOn = useRadar((s) => s.premium);
+  const staff = useRadar((s) => s.staff);
+  const premium = premiumOn || staff;
   const openPremium = useRadar((s) => s.openPremium);
   const pressure = pressureIndex(account);
   const presence = presenceScore(account);

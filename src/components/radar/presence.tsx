@@ -6,7 +6,9 @@ import type { Account } from "@/lib/radar/types";
 
 export function Presence({ account }: { account: Account }) {
   const setPresence = useRadar((s) => s.setPresence);
-  const premium = useRadar((s) => s.premium);
+  const premiumOn = useRadar((s) => s.premium);
+  const staff = useRadar((s) => s.staff);
+  const premium = premiumOn || staff;
   const openPremium = useRadar((s) => s.openPremium);
   const score = presenceScore(account);
   const bars = account.presence.map((dim) => ({ name: dim.label, value: dim.score }));

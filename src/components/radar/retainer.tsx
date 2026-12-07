@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Cobro } from "@/components/radar/cobro";
 import { Button, Kicker } from "@/components/radar/bits";
 import { TIERS, ars, proposalText, shortMessage } from "@/lib/radar/copy";
 import { useRadar } from "@/lib/radar/store";
@@ -15,7 +16,9 @@ export function Retainer({ account }: { account: Account }) {
   const setTier = useRadar((s) => s.setTier);
   const showInternal = useRadar((s) => s.showInternal);
   const setShowInternal = useRadar((s) => s.setShowInternal);
-  const premium = useRadar((s) => s.premium);
+  const premiumOn = useRadar((s) => s.premium);
+  const staff = useRadar((s) => s.staff);
+  const premium = premiumOn || staff;
   const openPremium = useRadar((s) => s.openPremium);
   const [copied, setCopied] = useState<"short" | "full" | null>(null);
 
@@ -45,6 +48,7 @@ export function Retainer({ account }: { account: Account }) {
 
   return (
     <div className="enter flex flex-col gap-8">
+      <Cobro account={account} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Kicker>Producto mensual</Kicker>

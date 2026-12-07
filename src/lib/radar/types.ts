@@ -75,5 +75,6 @@ export interface Account {
   presence: PresenceDim[];
   actions: ActionItem[];
   desk?: DeskNote[];
+  plan?: "free" | "premium" | "pro";
   example: boolean;
 }

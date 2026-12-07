@@ -6,7 +6,9 @@ import { useRadar } from "@/lib/radar/store";
 import type { Account } from "@/lib/radar/types";
 
 export function Mesa({ account }: { account: Account }) {
-  const pro = useRadar((s) => s.pro);
+  const proOn = useRadar((s) => s.pro);
+  const staff = useRadar((s) => s.staff);
+  const pro = proOn || staff;
   const openPremium = useRadar((s) => s.openPremium);
   const sendToDesk = useRadar((s) => s.sendToDesk);
   const replyAsDesk = useRadar((s) => s.replyAsDesk);

@@ -8,7 +8,9 @@ export function Radar({ account }: { account: Account }) {
   const addCompetitor = useRadar((s) => s.addCompetitor);
   const updateCompetitor = useRadar((s) => s.updateCompetitor);
   const removeCompetitor = useRadar((s) => s.removeCompetitor);
-  const premium = useRadar((s) => s.premium);
+  const premiumOn = useRadar((s) => s.premium);
+  const staff = useRadar((s) => s.staff);
+  const premium = premiumOn || staff;
   const openPremium = useRadar((s) => s.openPremium);
   const [draft, setDraft] = useState<Competitor | null>(null);
   const [editing, setEditing] = useState<string | null>(null);

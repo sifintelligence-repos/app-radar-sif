@@ -13,7 +13,9 @@ export function Signals({ account }: { account: Account }) {
   const setSignalStatus = useRadar((s) => s.setSignalStatus);
   const togglePin = useRadar((s) => s.togglePin);
   const removeSignal = useRadar((s) => s.removeSignal);
-  const premium = useRadar((s) => s.premium);
+  const premiumOn = useRadar((s) => s.premium);
+  const staff = useRadar((s) => s.staff);
+  const premium = premiumOn || staff;
   const openPremium = useRadar((s) => s.openPremium);
   const [lane, setLane] = useState<(typeof FILTERS)[number]["id"]>("todas");
   const [draft, setDraft] = useState<Signal | null>(null);
